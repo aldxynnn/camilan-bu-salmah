@@ -1,0 +1,13 @@
+{
+  "name": "salmah-jelajah-rasa",
+  "private": true,
+  "scripts": {
+    "build": "esbuild world.js --bundle --minify --target=es2020 --legal-comments=inline --outfile=../assets/tour/world.js"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

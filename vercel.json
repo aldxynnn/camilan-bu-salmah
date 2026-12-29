@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "node tests/site.cjs && node tests/journey.cjs && node scripts/build.cjs",
+  "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+# Local tooling and build output
+.work/
+.vercel/
+node_modules/
+dist/
+.cache/
+coverage/
+*.log
+*.tmp
+*.zip
+*.tgz
+*.tsbuildinfo
+
+# Credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+*~

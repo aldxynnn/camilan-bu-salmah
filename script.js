@@ -1,538 +1,440 @@
-/*==========================================
- CAMILAN BU SALMAH
- script.js
- Vanilla JavaScript
-==========================================*/
+'use strict';
 
-"use strict";
-
-/*==========================================
- LOADING SCREEN
-==========================================*/
-
-window.addEventListener("load", () => {
-
-    const loader = document.getElementById("loader");
-
-    loader.style.opacity = "0";
-
-    setTimeout(() => {
-
-        loader.style.display = "none";
-
-    }, 500);
-
+const $ = (selector) => document.querySelector(selector);
+const all = (selector) => [...document.querySelectorAll(selector)];
+const clamp = (v) => Math.max(0, Math.min(1, v));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const mobile = matchMedia('(max-width: 900px)');
+const showcase = $('.showcase');
+const serving = $('.serving');
+const tray = $('#tray');
+const photo = $('#food');
+const header = $('.mast');
+const toggle = $('.toggle');
+const detail = $('#detail');
+const order = $('#order');
+const notes = $('#notes');
+const date = $('#date');
+const toast = $('.toast');
+const navLinks = all('nav a');
+const sections = navLinks.map((link) => $(link.hash));
+const descriptions = {
+  rempeyek:
+    'Rempeyek yang tipis dan renyah. Bisa jadi teman makan nasi atau camilan untuk dinikmati bersama.',
+  rengginang: 'Butiran ketan yang mengembang memberi rengginang tekstur renyah di setiap gigitan.',
+  donat: 'Donat lembut dengan aneka topping. Kalau punya topping favorit, tulis di kolom permintaan khusus.',
+  popcorn:
+    'Popcorn yang ringan untuk teman menonton atau suguhan saat berkumpul. Tulis pilihan rasa manis atau gurih saat memesan.',
+  odading:
+    'Roti goreng dengan bagian luar kecokelatan dan bagian dalam yang empuk. Enak disantap bersama teh atau kopi.',
+};
+const items = all('.dishes li').map((row) => {
+  const id = row.dataset.id;
+  const add = document.createElement('button');
+  add.className = 'round';
+  row.append(add);
+  return {
+    id,
+    row,
+    add,
+    name: row.querySelector('.preview span:last-child').firstChild.textContent.trim(),
+    image: 'assets/menu/' + id + '.webp',
+    detail: row.querySelector('img').getAttribute('src'),
+  };
 });
 
-
-/*==========================================
- STICKY NAVBAR SHADOW
-==========================================*/
-
-const header = document.getElementById("header");
-
-window.addEventListener("scroll", () => {
-
-    if (window.scrollY > 50) {
-
-        header.classList.add("sticky");
-
-    } else {
-
-        header.classList.remove("sticky");
-
-    }
-
-});
-
-
-/*==========================================
- HAMBURGER MENU
-==========================================*/
-
-const hamburger = document.getElementById("hamburger");
-
-const nav = document.getElementById("navMenu");
-
-hamburger.addEventListener("click", () => {
-
-    nav.classList.toggle("active");
-
-    hamburger.classList.toggle("active");
-
-});
-
-
-/*==========================================
- CLOSE MENU AFTER CLICK
-==========================================*/
-
-document.querySelectorAll("#navMenu a").forEach(link => {
-
-    link.addEventListener("click", () => {
-
-        nav.classList.remove("active");
-
-        hamburger.classList.remove("active");
-
-    });
-
-});
-
-
-/*==========================================
- ACTIVE MENU
-==========================================*/
-
-const sections = document.querySelectorAll("section");
-
-const navLinks = document.querySelectorAll("#navMenu a");
-
-window.addEventListener("scroll", () => {
-
-    let current = "";
-
-    sections.forEach(section => {
-
-        const sectionTop = section.offsetTop - 120;
-
-        const sectionHeight = section.clientHeight;
-
-        if (pageYOffset >= sectionTop) {
-
-            current = section.getAttribute("id");
-
-        }
-
-    });
-
-    navLinks.forEach(link => {
-
-        link.classList.remove("active");
-
-        if (link.getAttribute("href") === "#" + current) {
-
-            link.classList.add("active");
-
-        }
-
-    });
-
-});
-
-/*==========================================
- PRODUCT FILTER
-==========================================*/
-
-const filterButtons = document.querySelectorAll(".filter-buttons button");
-const products = document.querySelectorAll(".product-card");
-
-filterButtons.forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        filterButtons.forEach(btn => btn.classList.remove("active"));
-        button.classList.add("active");
-
-        const filter = button.dataset.filter;
-
-        products.forEach(product => {
-
-            if (filter === "all" || product.dataset.category === filter) {
-
-                product.style.display = "";
-
-            } else {
-
-                product.style.display = "none";
-
-            }
-
-        });
-
-    });
-
-});
-
-/*==========================================
- LIGHTBOX GALLERY
-==========================================*/
-
-const galleryItems = document.querySelectorAll(".gallery-item");
-
-const lightbox = document.getElementById("lightbox");
-
-const lightboxImage = document.getElementById("lightboxImage");
-
-const closeLightbox = document.getElementById("closeLightbox");
-
-galleryItems.forEach(image => {
-
-    image.addEventListener("click", () => {
-
-        lightbox.style.display = "flex";
-
-        lightboxImage.src = image.src;
-
-    });
-
-});
-
-closeLightbox.addEventListener("click", () => {
-
-    lightbox.style.display = "none";
-
-});
-
-lightbox.addEventListener("click", e => {
-
-    if (e.target === lightbox) {
-
-        lightbox.style.display = "none";
-
-    }
-
-});
-
-
-/*==========================================
- FAQ ACCORDION
-==========================================*/
-
-const faqItems = document.querySelectorAll(".faq-item");
-
-faqItems.forEach(item => {
-
-    item.querySelector(".faq-question").addEventListener("click", () => {
-
-        faqItems.forEach(i => {
-
-            if (i !== item) {
-
-                i.classList.remove("active");
-
-            }
-
-        });
-
-        item.classList.toggle("active");
-
-    });
-
-});
-
-
-/*==========================================
- TESTIMONIAL SLIDER
-==========================================*/
-
-const testimonials = document.querySelectorAll(".testimonial");
-
-let testimonialIndex = 0;
-
-function showTestimonial(index) {
-
-    testimonials.forEach(item => {
-
-        item.classList.remove("active");
-
-    });
-
-    testimonials[index].classList.add("active");
-
+function icon(name, cls = '') {
+  return '<svg class="icon ' + cls + '" aria-hidden="true"><use href="#' + name + '"/></svg>';
 }
 
-setInterval(() => {
-
-    testimonialIndex++;
-
-    if (testimonialIndex >= testimonials.length) {
-
-        testimonialIndex = 0;
-
-    }
-
-    showTestimonial(testimonialIndex);
-
-}, 5000);
-
-showTestimonial(testimonialIndex);
-
-
-/*==========================================
- SCROLL REVEAL
-==========================================*/
-
-const revealElements = document.querySelectorAll(
-
-".section,.stat-card,.feature-card,.product-card,.gallery-item,.contact-card,.custom-box"
-
-);
-
-function reveal() {
-
-    revealElements.forEach(element => {
-
-        const windowHeight = window.innerHeight;
-
-        const revealTop = element.getBoundingClientRect().top;
-
-        const revealPoint = 120;
-
-        if (revealTop < windowHeight - revealPoint) {
-
-            element.classList.add("active");
-
-        }
-
-    });
-
+function navigation(open) {
+  header.classList.toggle('open', open);
+  toggle.setAttribute('aria-expanded', open);
+  toggle.setAttribute('aria-label', open ? 'Tutup navigasi' : 'Buka navigasi');
 }
-
-window.addEventListener("scroll", reveal);
-
-reveal();
-
-
-/*==========================================
- BACK TO TOP
-==========================================*/
-
-const backToTop = document.getElementById("backToTop");
-
-window.addEventListener("scroll", () => {
-
-    if (window.scrollY > 400) {
-
-        backToTop.style.display = "flex";
-
-    } else {
-
-        backToTop.style.display = "none";
-
-    }
-
+toggle.onclick = () => navigation(!header.classList.contains('open'));
+document.addEventListener('click', (event) => {
+  if (!toggle.contains(event.target)) navigation(false);
 });
-
-backToTop.addEventListener("click", () => {
-
-    window.scrollTo({
-
-        top: 0,
-
-        behavior: "smooth"
-
-    });
-
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && header.classList.contains('open')) {
+    navigation(false);
+    toggle.focus();
+  }
 });
-
-
-/*==========================================
- SCROLL PROGRESS BAR
-==========================================*/
-
-const progressBar = document.getElementById("progressBar");
-
-window.addEventListener("scroll", () => {
-
-    const totalHeight =
-
-        document.documentElement.scrollHeight -
-
-        document.documentElement.clientHeight;
-
-    const progress =
-
-        (window.pageYOffset / totalHeight) * 100;
-
-    progressBar.style.width = progress + "%";
-
+header.addEventListener('focusout', (event) => {
+  if (event.relatedTarget && !header.contains(event.relatedTarget)) navigation(false);
 });
-
-
-/*==========================================
- SMOOTH SCROLL
-==========================================*/
-
-document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-
-    anchor.addEventListener("click", function (e) {
-
-        e.preventDefault();
-
-        const target = document.querySelector(
-
-            this.getAttribute("href")
-
-        );
-
-        if (!target) return;
-
-        window.scrollTo({
-
-            top: target.offsetTop - 80,
-
-            behavior: "smooth"
-
-        });
-
-    });
-
-});
-
-
-/*==========================================
- LAZY LOADING
-==========================================*/
-
-const lazyImages = document.querySelectorAll("img");
-
-const imageObserver = new IntersectionObserver(entries => {
-
-    entries.forEach(entry => {
-
-        if (!entry.isIntersecting) return;
-
-        const img = entry.target;
-
-        if (img.dataset.src) {
-
-            img.src = img.dataset.src;
-
-        }
-
-        imageObserver.unobserve(img);
-
-    });
-
-});
-
-lazyImages.forEach(img => {
-
-    imageObserver.observe(img);
-
-});
-
-
-/*==========================================
- FLOATING WHATSAPP EFFECT
-==========================================*/
-
-const waButton = document.querySelector(".floating-wa");
-
-window.addEventListener("scroll", () => {
-
-    if (window.scrollY > 250) {
-
-        waButton.style.opacity = "1";
-
-        waButton.style.transform = "scale(1)";
-
-    } else {
-
-        waButton.style.opacity = ".9";
-
-    }
-
-});
-
-
-/*==========================================
- PARALLAX HERO IMAGE
-==========================================*/
-
-const heroImage = document.querySelector(".hero-image img");
-
-window.addEventListener("scroll", () => {
-
-    if (!heroImage) return;
-
-    heroImage.style.transform =
-
-        "translateY(" + window.scrollY * 0.08 + "px)";
-
-});
-
-
-/*==========================================
- BUTTON RIPPLE EFFECT
-==========================================*/
-
-document.querySelectorAll(".btn-primary").forEach(button => {
-
-    button.addEventListener("click", function (e) {
-
-        const circle = document.createElement("span");
-
-        const diameter = Math.max(
-
-            this.clientWidth,
-
-            this.clientHeight
-
-        );
-
-        circle.style.width =
-
-        circle.style.height = diameter + "px";
-
-        circle.style.left =
-
-        e.offsetX - diameter / 2 + "px";
-
-        circle.style.top =
-
-        e.offsetY - diameter / 2 + "px";
-
-        circle.classList.add("ripple");
-
-        const ripple = this.querySelector(".ripple");
-
-        if (ripple) {
-
-            ripple.remove();
-
-        }
-
-        this.appendChild(circle);
-
-    });
-
-});
-
-
-/*==========================================
- CURRENT YEAR
-==========================================*/
-
-const year = document.getElementById("year");
-
-if (year) {
-
-    year.textContent = new Date().getFullYear();
-
+mobile.addEventListener('change', () => navigation(false));
+
+/* The same scroll coordinates drive both lenses. Read the two end points
+   before changing styles, including the menu landing spot on a phone. */
+const story = $('.story');
+const intro = $('.intro');
+const menuText = $('.menu-text');
+const stage = $('.stage');
+const kitchen = $('.kitchen');
+const landing = $('.menu-landing');
+const film = $('.film');
+const smooth = (value) => {
+  const v = clamp(value);
+  return v * v * (3 - 2 * v);
+};
+let frame = 0,
+  inMenu = false,
+  model;
+showcase.classList.add('linked');
+function syncPosition() {
+  frame = 0;
+  const viewport = innerHeight;
+  const positions = sections.map((section) => section.getBoundingClientRect().top);
+  const [, top, bottom, about] = positions;
+  const height = film.offsetHeight,
+    narrow = mobile.matches;
+  const noMotion = reduceMotion.matches;
+  const entry = noMotion ? Number(top <= 0) : clamp(1 - top / height);
+  const exit = noMotion ? Number(bottom <= 0) : clamp(1 - bottom / height);
+  const end = exit > 0;
+  const between = entry === 1 && !end;
+  const approach = end ? 1 - exit : entry;
+  const focus = smooth((approach - 0.08) / 0.81);
+  const stageTop = stage.getBoundingClientRect().top;
+  const size = serving.offsetWidth,
+    originX = serving.offsetLeft,
+    originY = serving.offsetTop;
+  const target = end && narrow ? landing.getBoundingClientRect() : null;
+  const margin = Math.min(innerWidth * 0.215, 380);
+  const dockX = target ? target.left + target.width * 0.5 : originX - 2 * margin;
+  const dockY = target ? target.top + target.height * 0.5 - stageTop : originY + 16;
+  const dockScale = target ? target.width / size : 0.91;
+  const restX = end ? dockX : originX,
+    restY = end ? dockY : originY;
+  const docked = end ? dockScale : 1;
+  const scale = docked * (1 + 0.14 * Math.sin(Math.PI * focus) - 0.26 * focus * focus);
+  const dx = restX - originX + (end ? -0.065 : narrow ? 0.065 : 0.29) * size * focus;
+  const dy = restY - originY + (end && narrow ? -0.2 : 0.37) * focus * size;
+  const trayAlpha = 1 - smooth((approach - 0.38) / 0.34);
+  const titleAlpha = 1 - smooth((entry - 0.015) / 0.29);
+  const menuAlpha = noMotion ? 1 : smooth((exit - (narrow ? 0.32 : 0.45)) / 0.44);
+  const held = between || approach > 0.15;
+  const anchor = { x: restX, y: restY + stageTop, width: size * docked, focus, approach, end };
+  const tourActive = journey.sync(top, bottom, anchor);
+  if (approach > 0.72 && !noMotion) {
+    if (bottom < height * 1.9 && selected !== items.length - 1) select(items.length - 1, 0, true);
+    if (top > -height * 0.85 && selected !== 0) select(0, 0, true);
+  }
+  let current = positions.length - 1;
+  while (current > 0 && positions[current] > viewport * 0.38) current--;
+  if (scrollY + viewport >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
+  navLinks.forEach((link, i) => {
+    if (i === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
+  header.classList.toggle('raised', scrollY > (narrow ? 4 : 35));
+  header.classList.toggle('watching', tourActive || (!noMotion && approach > 0.45));
+  serving.inert = held;
+  serving.classList.toggle('away', end || held);
+  inMenu = bottom < height * 0.5;
+  if (about >= -height || !showcase.style.getPropertyValue('--dusk')) {
+    const set = (name, value) => showcase.style.setProperty('--' + name, value);
+    set('dusk', end ? 1 : smooth(entry * 1.38));
+    set('travel', dx + 'px');
+    set('lift', dy + 'px');
+    set('spin', noMotion ? '0deg' : (end ? -14 - 34 * focus : -42 * focus) + 'deg');
+    set('scale', scale);
+    set('push', noMotion ? 1 : 1 + 0.24 * focus);
+    set('labels', end ? 0 : titleAlpha);
+    set('garnish', end && narrow ? 0 : 1 - smooth(approach * 1.6));
+    serving.style.opacity = trayAlpha;
+    kitchen.style.opacity = noMotion ? Number(tourActive) : smooth((approach - 0.13) / 0.61);
+    intro.style.opacity = noMotion ? 1 : titleAlpha;
+    menuText.style.opacity = menuAlpha;
+    intro.style.pointerEvents = titleAlpha > 0.4 || noMotion ? 'auto' : 'none';
+    menuText.style.pointerEvents = menuAlpha > 0.4 ? 'auto' : 'none';
+  }
+  model?.pose(
+    end ? 0.68 : entry,
+    focus,
+    trayAlpha > 0.01 && about > 0 && (!target || target.bottom > 0) && !document.hidden
+  );
+  if (about <= viewport) {
+    const p = clamp((viewport - about) / (viewport + story.offsetHeight));
+    story.style.setProperty('--drift', (noMotion ? 0 : p * 9 - 4.5) + '%');
+  }
 }
+function schedule() {
+  if (!frame) frame = requestAnimationFrame(syncPosition);
+}
+window.addEventListener('resize', schedule);
+window.addEventListener('scroll', schedule, { passive: true });
+window.addEventListener('pageshow', schedule);
+document.addEventListener('visibilitychange', schedule);
+reduceMotion.addEventListener('change', schedule);
+document.fonts.ready.then(schedule);
 
-
-/*==========================================
- PREVENT DOUBLE TAP IMAGE DRAG
-==========================================*/
-
-document.querySelectorAll("img").forEach(img => {
-
-    img.setAttribute("draggable", "false");
-
+/* Carousel. Decode first, so a fast series of gestures never flashes an empty plate. */
+let selected = 0;
+let displayed = 0;
+let switchAnimation;
+async function select(index, direction = 0, silent = false) {
+  const next = (index + items.length) % items.length;
+  if (next === selected && next === displayed) return;
+  selected = next;
+  const item = items[next];
+  const image = new Image();
+  const small = item.id === 'rempeyek' ? 'assets/menu/rempeyek-sm.webp' : item.image;
+  image.src = mobile.matches ? small : item.image;
+  try {
+    await image.decode();
+  } catch {
+    if (selected === next) selected = displayed;
+    return;
+  }
+  if (selected !== next || displayed === next) return;
+  const sign = direction || Math.sign(next - displayed);
+  displayed = next;
+  $('#tray source').srcset = small;
+  photo.src = item.image;
+  photo.alt = item.name + ' di atas tampah';
+  tray.setAttribute('aria-label', 'Lihat ' + item.name);
+  serving.dataset.dish = item.id;
+  $('.annotation span').textContent = $('#current').textContent = item.name;
+  $('.series b').textContent = String(next + 1).padStart(2, '0');
+  $('.tick').style.setProperty('--at', (100 * next) / items.length + '%');
+  items.forEach((dish, i) => dish.row.classList.toggle('active', i === next));
+  model?.setDish(image, item.id);
+  if (!reduceMotion.matches && !silent) {
+    switchAnimation?.cancel();
+    switchAnimation = tray.animate(
+      [
+        { transform: 'translateX(' + sign * 6 + '%) scale(.88) rotate(' + sign * 22 + 'deg)', opacity: 0.38 },
+        { transform: 'translateX(0) scale(1) rotate(0)', opacity: 1 },
+      ],
+      { duration: 600, easing: 'cubic-bezier(.2,.8,.18,1)' }
+    );
+    $('.annotation').animate([{ translate: '0 8px', opacity: 0 }, { translate: '0 0' }], { duration: 430 });
+  }
+}
+function step(direction) {
+  select(selected + direction, direction);
+}
+serving.dataset.dish = items[0].id;
+items[0].row.classList.add('active');
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+serving.onkeydown = (event) => {
+  if (event.key === 'ArrowLeft') step(-1);
+  if (event.key === 'ArrowRight') step(1);
+};
+let startX = null;
+let swiped = false;
+tray.onpointerdown = (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  startX = event.clientX;
+  swiped = false;
+  tray.setPointerCapture(event.pointerId);
+};
+tray.onpointercancel = () => {
+  startX = null;
+};
+tray.onpointerup = (event) => {
+  if (startX === null || !event.isPrimary) return;
+  const delta = event.clientX - startX;
+  if (Math.abs(delta) > 36) {
+    swiped = true;
+    step(delta < 0 ? 1 : -1);
+  }
+  startX = null;
+};
+tray.onclick = (event) => {
+  if (!swiped || event.detail === 0) showDetail(items[displayed]);
+  swiped = false;
+};
+let hoverTimer;
+items.forEach((item, index) => {
+  item.row.onpointerenter = (event) => {
+    if (event.pointerType !== 'mouse' || mobile.matches) return;
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => select(index), 85);
+  };
+  item.row.onpointerleave = () => clearTimeout(hoverTimer);
+  item.row.onfocusin = () => {
+    if (inMenu) select(index);
+  };
+  item.row.querySelector('.preview').onclick = () => showDetail(item);
+  item.add.onclick = () => {
+    const added = !choices.has(item.id);
+    if (added) choices.set(item.id, '');
+    else choices.delete(item.id);
+    updateBag();
+    showToast(item.name + (added ? ' ditambahkan' : ' dihapus'));
+  };
 });
 
+/* Store only the menu selection and quantities in this tab. */
+const storageKey = 'salmah:pesanan:v1';
+const choices = new Map();
+try {
+  const saved = JSON.parse(sessionStorage.getItem(storageKey));
+  for (const item of items) {
+    if (typeof saved?.[item.id] === 'string') choices.set(item.id, saved[item.id].slice(0, 48));
+  }
+} catch {
+  /* Storage may be disabled. The form still works in memory. */
+}
+function save() {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(Object.fromEntries(choices)));
+  } catch {
+    /* Optional storage. */
+  }
+}
+function updateBag() {
+  const count = $('#count');
+  count.textContent = choices.size;
+  count.hidden = !choices.size;
+  for (const item of items) {
+    const selected = choices.has(item.id);
+    item.add.setAttribute('aria-pressed', selected);
+    item.add.setAttribute('aria-label', (selected ? 'Hapus ' : 'Tambah ') + item.name);
+    item.add.innerHTML = icon(selected ? 'check' : 'plus');
+  }
+  notes.setCustomValidity('');
+  journey.updateSelection();
+  save();
+}
+let toastTimer;
+function showToast(message) {
+  clearTimeout(toastTimer);
+  toast.hidden = false;
+  $('.toast span').textContent = message;
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 3600);
+}
+function showDetail(item) {
+  toast.hidden = true;
+  $('#dish-photo').src = item.detail;
+  $('#dish-photo').alt = item.name;
+  $('#dish-title').textContent = item.name;
+  $('#dish-copy').textContent = descriptions[item.id];
+  $('#choose span').textContent = choices.has(item.id) ? 'Lihat pesanan' : 'Tambah ke pesanan';
+  $('#choose').onclick = () => {
+    if (!choices.has(item.id)) choices.set(item.id, '');
+    updateBag();
+    detail.close();
+    openOrder();
+  };
+  detail.showModal();
+}
+function fillOrder() {
+  const basket = $('#basket');
+  basket.replaceChildren();
+  $('#empty').hidden = choices.size > 0;
+  $('#more').lastChild.textContent = choices.size ? 'Pilih camilan lain' : 'Pilih camilan';
+  for (const item of items) {
+    if (!choices.has(item.id)) continue;
+    const row = document.createElement('li');
+    const image = new Image();
+    image.alt = '';
+    image.src = item.detail;
+    const label = document.createElement('label');
+    label.textContent = item.name;
+    const amount = document.createElement('input');
+    amount.setAttribute('aria-label', 'Jumlah ' + item.name);
+    amount.maxLength = 48;
+    amount.placeholder = ['donat', 'odading'].includes(item.id)
+      ? 'Jumlah, mis. 10 buah'
+      : 'Jumlah, mis. 2 bungkus';
+    amount.value = choices.get(item.id);
+    amount.oninput = () => {
+      choices.set(item.id, amount.value);
+      save();
+    };
+    label.append(amount);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.setAttribute('aria-label', 'Hapus ' + item.name);
+    remove.innerHTML = icon('plus', 'cross');
+    remove.onclick = () => {
+      const destination = row.nextElementSibling || row.previousElementSibling;
+      choices.delete(item.id);
+      updateBag();
+      row.remove();
+      if (!choices.size) fillOrder();
+      (destination?.querySelector('button') || $('#more')).focus();
+    };
+    row.append(image, label, remove);
+    basket.append(row);
+  }
+}
+function today() {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+function openOrder(custom = false) {
+  toast.hidden = true;
+  date.min = today();
+  fillOrder();
+  order.showModal();
+  $('.fields').scrollTop = 0;
+  if (custom) notes.focus();
+}
+all('[data-order]').forEach((button) => (button.onclick = () => openOrder()));
+all('[data-custom]').forEach((button) => (button.onclick = () => openOrder(true)));
+all('dialog').forEach((dialog) => {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+      dialog.close();
+  });
+});
+$('#more').onclick = () => order.close();
+notes.oninput = () => notes.setCustomValidity('');
+function orderMessage(selection, note, day) {
+  const lines = ['Halo Bu Salmah, saya ingin bertanya tentang pesanan berikut.', ''];
+  for (const item of items) {
+    if (!selection.has(item.id)) continue;
+    const amount = selection.get(item.id).trim();
+    lines.push('• ' + item.name + (amount ? ' — ' + amount : ''));
+  }
+  if (note) lines.push(note);
+  if (day) {
+    const requested = new Date(day + 'T12:00:00');
+    lines.push('Dibutuhkan pada ' + requested.toLocaleDateString('id-ID', { dateStyle: 'long' }) + '.');
+  }
+  lines.push('', 'Boleh tahu ketersediaan dan harganya, Bu? Terima kasih.');
+  return lines.join('\n');
+}
+$('#request').onsubmit = (event) => {
+  event.preventDefault();
+  const note = notes.value.trim();
+  if (!choices.size && !note) {
+    notes.setCustomValidity('Pilih camilan atau tulis permintaanmu dulu.');
+    notes.reportValidity();
+    return;
+  }
+  const message = orderMessage(choices, note, date.value);
+  const whatsapp = new URL($('.chat').href);
+  whatsapp.searchParams.set('text', message);
+  window.open(whatsapp.href, '_blank', 'noopener,noreferrer');
+};
+const journey = createJourney({ items, choices, icon, reduceMotion, updateBag, openOrder, clamp });
+$('#year').textContent = new Date().getFullYear();
+updateBag();
+syncPosition();
 
-/*==========================================
- CONSOLE MESSAGE
-==========================================*/
-
-console.log("%cCamilan Bu Salmah",
-
-"font-size:24px;color:#C97A2B;font-weight:bold;");
-
-console.log("%cWebsite dibuat menggunakan HTML5 + CSS3 + Vanilla JavaScript",
-
-"color:#4F7C52;font-size:14px;");
+function initTray() {
+  if (reduceMotion.matches || location.protocol === 'file:' || !window.createTray) return;
+  model = window.createTray(tray, serving, photo);
+  schedule();
+}
+if (photo.complete && photo.naturalWidth) initTray();
+else photo.addEventListener('load', initTray, { once: true });
