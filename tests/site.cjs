@@ -19,11 +19,16 @@ for (const item of items) assert.ok(fs.existsSync('assets/menu/' + item.id + '.w
 assert.equal(items.length, 5);
 for (const name of [...items.map((x) => x.id), 'jagung', 'popcorn-2', 'popcorn-3', 'dapur'])
   assert.ok(fs.existsSync('assets/tour/' + name + '.webp'));
-for (const name of ['world.js', 'sore.mp3', 'THREE-LICENSE.txt'])
+for (const name of ['world.js', 'mesh-worker.js', 'sore.mp3', 'THREE-LICENSE.txt'])
   assert.ok(fs.existsSync('assets/tour/' + name));
 const number = html.match(/class="chat round"\s+href="([^"]+)"/)[1];
 assert.equal(number, 'https://wa.me/6287813248376');
-assert.ok(html.includes('https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6'));
+const mapLinks = [...html.matchAll(/class="(?:directions|map-preview)"\s+href="([^"]+)"/g)];
+assert.equal(mapLinks.length, 2);
+for (const [, href] of mapLinks) assert.equal(href, 'https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6');
+assert.match(html, /<template id="google-map">\s*<iframe/);
+assert.ok(html.includes('https://www.openstreetmap.org/copyright'));
+assert.match(fs.readFileSync('assets/scene/pelamunan.svg', 'utf8'), /-6\.0763029, 106\.1242841/);
 assert.ok(html.includes('0x2e418bc0f3e21863%3A0x1bd637f3829eac19'));
 assert.doesNotMatch(html, /ilustrasi|testimoni|galeri|FAQ/i);
 for (const link of html.matchAll(/href="(https:\/\/wa.me\/[^"]+)"/g)) assert.equal(link[1], number);

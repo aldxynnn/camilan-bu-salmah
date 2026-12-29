@@ -67,6 +67,43 @@ header.addEventListener('focusout', (event) => {
 });
 mobile.addEventListener('change', () => navigation(false));
 
+// Keep a full-bleed, tap-to-open map on touch screens. The embedded desktop
+// map is created only when there is room and the visitor approaches it.
+const mapWindow = $('.map-window');
+const desktopMap = matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
+let nearMap = false;
+function syncMap() {
+  const iframe = mapWindow.querySelector('iframe');
+  const preview = mapWindow.querySelectorAll('a');
+  if (!desktopMap.matches || navigator.connection?.saveData) {
+    iframe?.remove();
+    preview.forEach((link) => (link.hidden = false));
+  } else if (nearMap && !iframe) {
+    const map = $('#google-map').content.querySelector('iframe').cloneNode(true);
+    map.addEventListener(
+      'load',
+      () => {
+        if (map.isConnected) preview.forEach((link) => (link.hidden = true));
+      },
+      { once: true }
+    );
+    mapWindow.append(map);
+  }
+}
+if ('IntersectionObserver' in window) {
+  const observeMap = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearMap = true;
+      observeMap.disconnect();
+      syncMap();
+    },
+    { rootMargin: '380px' }
+  );
+  observeMap.observe(mapWindow);
+  desktopMap.addEventListener('change', syncMap);
+}
+
 /* The same scroll coordinates drive both lenses. Read the two end points
    before changing styles, including the menu landing spot on a phone. */
 const story = $('.story');
@@ -74,6 +111,9 @@ const intro = $('.intro');
 const menuText = $('.menu-text');
 const stage = $('.stage');
 const kitchen = $('.kitchen');
+const evening = $('.evening');
+const surface = $('.surface');
+const scrollHint = $('.scroll-hint');
 const landing = $('.menu-landing');
 const film = $('.film');
 const smooth = (value) => {
@@ -83,15 +123,38 @@ const smooth = (value) => {
 let frame = 0,
   inMenu = false,
   model;
+let currentLink = -1;
+let visualScroll, lastFrame, lastHeight;
 showcase.classList.add('linked');
-function syncPosition() {
+function syncPosition(time = performance.now()) {
   frame = 0;
   const viewport = innerHeight;
   const positions = sections.map((section) => section.getBoundingClientRect().top);
-  const [, top, bottom, about] = positions;
+  const [, journeyTop, menuTop, about] = positions;
   const height = film.offsetHeight,
     narrow = mobile.matches;
   const noMotion = reduceMotion.matches;
+  const atBottom = scrollY + viewport >= document.documentElement.scrollHeight - 2;
+  const storyHeight = about <= viewport ? story.offsetHeight : 0;
+  // Smooth only the artwork. Native scroll, focus, deep links and the
+  // customer's ability to leave the tour stay independent of this filter.
+  const elapsed = Math.max(1, Math.min(32, time - lastFrame || 16));
+  const gap = scrollY - visualScroll;
+  const follow =
+    !noMotion &&
+    !journey.travelling() &&
+    lastHeight === height &&
+    journeyTop <= height + 4 &&
+    menuTop >= -4 &&
+    Math.abs(gap) < height * 0.85;
+  if (follow && Math.abs(gap) > 0.45) {
+    visualScroll += gap * (1 - Math.exp(-elapsed / (narrow ? 54 : 78)));
+    schedule();
+  } else visualScroll = scrollY;
+  lastFrame = time;
+  lastHeight = height;
+  const top = journeyTop + (scrollY - visualScroll);
+  const bottom = menuTop + (scrollY - visualScroll);
   const entry = noMotion ? Number(top <= 0) : clamp(1 - top / height);
   const exit = noMotion ? Number(bottom <= 0) : clamp(1 - bottom / height);
   const end = exit > 0;
@@ -116,8 +179,17 @@ function syncPosition() {
   const trayAlpha = 1 - smooth((approach - 0.38) / 0.34);
   const titleAlpha = 1 - smooth((entry - 0.015) / 0.29);
   const menuAlpha = noMotion ? 1 : smooth((exit - (narrow ? 0.32 : 0.45)) / 0.44);
-  const held = between || approach > 0.15;
-  const anchor = { x: restX, y: restY + stageTop, width: size * docked, focus, approach, end };
+  const held = between || approach > 0.31;
+  const anchor = {
+    x: restX,
+    y: restY + stageTop,
+    width: size * docked,
+    focus,
+    approach,
+    end,
+    height,
+    frameWidth: film.clientWidth,
+  };
   const tourActive = journey.sync(top, bottom, anchor);
   if (approach > 0.72 && !noMotion) {
     if (bottom < height * 1.9 && selected !== items.length - 1) select(items.length - 1, 0, true);
@@ -125,24 +197,29 @@ function syncPosition() {
   }
   let current = positions.length - 1;
   while (current > 0 && positions[current] > viewport * 0.38) current--;
-  if (scrollY + viewport >= document.documentElement.scrollHeight - 2) current = sections.length - 1;
-  navLinks.forEach((link, i) => {
-    if (i === current) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  });
+  if (atBottom) current = sections.length - 1;
+  if (current !== currentLink) {
+    navLinks.forEach((link, i) => {
+      if (i === current) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+    currentLink = current;
+  }
   header.classList.toggle('raised', scrollY > (narrow ? 4 : 35));
   header.classList.toggle('watching', tourActive || (!noMotion && approach > 0.45));
-  serving.inert = held;
+  if (serving.inert !== held) serving.inert = held;
   serving.classList.toggle('away', end || held);
   inMenu = bottom < height * 0.5;
-  if (about >= -height || !showcase.style.getPropertyValue('--dusk')) {
-    const set = (name, value) => showcase.style.setProperty('--' + name, value);
-    set('dusk', end ? 1 : smooth(entry * 1.38));
+  if (about >= -height || !evening.style.opacity) {
+    const set = (name, value) => serving.style.setProperty('--' + name, value);
+    const dusk = end ? 1 : smooth(entry * 1.38);
+    evening.style.opacity = dusk;
+    scrollHint.style.opacity = clamp(1 - 3 * dusk);
     set('travel', dx + 'px');
     set('lift', dy + 'px');
     set('spin', noMotion ? '0deg' : (end ? -14 - 34 * focus : -42 * focus) + 'deg');
     set('scale', scale);
-    set('push', noMotion ? 1 : 1 + 0.24 * focus);
+    surface.style.setProperty('--push', noMotion ? 1 : 1 + 0.24 * focus);
     set('labels', end ? 0 : titleAlpha);
     set('garnish', end && narrow ? 0 : 1 - smooth(approach * 1.6));
     serving.style.opacity = trayAlpha;
@@ -158,7 +235,7 @@ function syncPosition() {
     trayAlpha > 0.01 && about > 0 && (!target || target.bottom > 0) && !document.hidden
   );
   if (about <= viewport) {
-    const p = clamp((viewport - about) / (viewport + story.offsetHeight));
+    const p = clamp((viewport - about) / (viewport + storyHeight));
     story.style.setProperty('--drift', (noMotion ? 0 : p * 9 - 4.5) + '%');
   }
 }

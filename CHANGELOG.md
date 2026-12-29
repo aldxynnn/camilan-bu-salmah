@@ -8,12 +8,13 @@ Pengembangan lanjutan website KKN untuk UMKM Camilan Bu Salmah di Pelamunan, Ser
 
 - Tampah interaktif di beranda, transisi mengikuti guliran, dan tur dengan kontrol putar, jeda, serta musik opsional.
 - Satu daftar pesanan untuk tur, menu, dan detail produk. Jumlah, catatan, serta tanggal opsional disusun menjadi draf WhatsApp. Harga dan ketersediaan dikonfirmasi langsung oleh Bu Salmah.
-- Kartu [Google Maps Camilan Bu Salmah](https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6), akses WhatsApp, dan navigasi bawah yang disesuaikan untuk layar kecil.
+- Peta Pelamunan memenuhi kartu di HP dan bisa diketuk untuk membuka [Google Maps Camilan Bu Salmah](https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6). Peta interaktif tersedia di desktop. Data pratinjau peta berasal dari [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 - Informasi usaha berfokus pada menu, cerita dapur rumahan, dan kontak. Testimoni, galeri, dan FAQ lama yang belum terverifikasi telah dikeluarkan.
 
 ### Teknis
 
 - Beranda dengan WebGL dan tur Three.js yang dimuat bertahap. Tersedia versi gambar statis untuk pengurangan gerak, sinyal hemat data, atau perangkat tanpa WebGL 2.
 - Gambar WebP untuk ponsel, font lokal, pembatasan resolusi render, dan penghentian render saat adegan tidak terlihat.
+- Gerakan kamera mengikuti waktu antarframe. Web Worker menghitung geometri agar guliran tetap responsif ketika adegan baru dimuat.
 - Pengujian otomatis alur pemesanan dan tur. Build statis memisahkan berkas publik dari dokumentasi serta perkakas pengembangan.
 - Sumber adegan, dependensi terkunci, bundel siap pakai, lisensi, dan tangkapan layar desktop serta ponsel disertakan dalam repositori.

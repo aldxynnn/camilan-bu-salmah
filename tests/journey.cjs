@@ -2,15 +2,38 @@ const fs = require('node:fs'),
   vm = require('node:vm'),
   assert = require('node:assert/strict');
 const source = fs.readFileSync('journey.js', 'utf8');
+// Exercise the exact worker bundle served to browsers without a WebGL context.
+function testWorker() {
+  const n = 92;
+  const rgba = new Uint8ClampedArray(n * n * 4).fill(255);
+  const replies = [];
+  const self = {
+    postMessage({ mesh }) {
+      replies.push(mesh);
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('assets/tour/mesh-worker.js', 'utf8'), { self });
+  for (const half of [0, -1, 1]) {
+    self.onmessage({ data: { id: half, rgba, n, kind: 0, half } });
+    const mesh = replies.at(-1);
+    assert.ok(mesh.positions.every(Number.isFinite));
+    assert.ok(mesh.uv.every(Number.isFinite));
+    assert.ok(mesh.triangles.every((index) => index < mesh.positions.length / 3));
+    assert.ok(mesh.edgeStart > 0 && mesh.triangles.length > mesh.edgeStart);
+  }
+  assert.equal(replies[0].edgeStart, replies[1].edgeStart + replies[2].edgeStart);
+}
+testWorker();
 const items = ['Rempeyek', 'Rengginang', 'Donat', 'Popcorn', 'Odading'].map((name) => ({
   id: name.toLowerCase(),
   name,
 }));
-function test(reduce, protocol, saveData = false) {
+async function test(reduce, protocol, saveData = false) {
   const nodes = new Map(),
     choices = new Map(),
     events = {},
     frames = new Map();
+  let bundle;
   let count = 0,
     loaded = false;
   const stub = () => ({
@@ -66,8 +89,9 @@ function test(reduce, protocol, saveData = false) {
       querySelector: get,
       createElement: stub,
       head: {
-        append() {
+        append(script) {
           loaded = true;
+          bundle = script;
         },
       },
       addEventListener() {},
@@ -121,6 +145,25 @@ function test(reduce, protocol, saveData = false) {
   update();
   assert.equal(loaded, !reduce && protocol === 'http:' && !saveData);
   assert.equal(get('.track').children.length, 5);
+  if (loaded) {
+    const moves = [];
+    ctx.window.makeKitchen = () => ({
+      move(part) {
+        moves.push(part);
+      },
+      setActive() {},
+      act() {},
+      cut() {},
+    });
+    await bundle.onload();
+    ctx.scrollY = 850;
+    update();
+    assert.equal(moves.at(-1), 1, 'settle on the second dish');
+    ctx.scrollY += 17;
+    update();
+    assert.equal(moves.at(-2), 1, 'small scroll must not re-open a completed camera move');
+    assert.equal(moves.at(-1), 1);
+  }
   for (let i = 0; i < 5; i++) {
     get('.track').children[i].onclick();
     update();
@@ -164,10 +207,13 @@ function test(reduce, protocol, saveData = false) {
     items.map((i) => i.name)
   );
 }
-test(true, 'http:');
-test(false, 'file:');
-test(false, 'http:');
-test(false, 'http:', true);
-console.log(
-  'OK: save-data, reduced motion, static images, local file fallback, all 5 chapters, pointer changing between dishes, wheel pause, autoplay ending at menu.'
-);
+Promise.all([test(true, 'http:'), test(false, 'file:'), test(false, 'http:'), test(false, 'http:', true)])
+  .then(() =>
+    console.log(
+      'OK: mesh worker, camera settling, save-data, reduced motion, static images, local file fallback, 5 chapters, pointer selection, wheel pause, autoplay ending at menu.'
+    )
+  )
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });

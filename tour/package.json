@@ -2,7 +2,7 @@
   "name": "salmah-jelajah-rasa",
   "private": true,
   "scripts": {
-    "build": "esbuild world.js --bundle --minify --target=es2020 --legal-comments=inline --outfile=../assets/tour/world.js"
+    "build": "esbuild world.js mesh-worker.js --bundle --minify --target=es2020 --legal-comments=inline --outdir=../assets/tour"
   },
   "dependencies": {
     "three": "0.188.0"

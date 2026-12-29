@@ -216,51 +216,53 @@
           aria-label="Jelajah rasa"
           aria-roledescription="tur interaktif"
         >
-          <div class="film">
-            <div class="food-shadow" aria-hidden="true"></div>
-            <div class="scene" aria-hidden="true">
-              <img class="still" width="576" height="576" alt="" />
-              <canvas id="world"></canvas>
-            </div>
-            <div class="film-copy">
-              <div class="chapter">
-                <div class="chapter-title">
-                  <span class="chapter-no">01</span><span class="rule"></span
-                  ><span class="chapter-tag">Gurih &amp; renyah</span>
+          <div class="film-track">
+            <div class="film">
+              <div class="food-shadow" aria-hidden="true"></div>
+              <div class="scene" aria-hidden="true">
+                <img class="still" width="576" height="576" alt="" />
+                <canvas id="world"></canvas>
+              </div>
+              <div class="film-copy">
+                <div class="chapter">
+                  <div class="chapter-title">
+                    <span class="chapter-no">01</span><span class="rule"></span
+                    ><span class="chapter-tag">Gurih &amp; renyah</span>
+                  </div>
+                  <h2 id="flavor" aria-live="polite" aria-atomic="true">Rempeyek</h2>
+                  <p class="caption"></p>
                 </div>
-                <h2 id="flavor" aria-live="polite" aria-atomic="true">Rempeyek</h2>
-                <p class="caption"></p>
+                <button type="button" class="pill light" id="tour-add"></button>
               </div>
-              <button type="button" class="pill light" id="tour-add"></button>
-            </div>
-            <button class="tasting" type="button">
-              <span
-                ><svg class="icon" aria-hidden="true"><use href="#hand" /></svg
-                ><span id="gesture">Patahkan rempeyek</span></span
-              >
-            </button>
-            <div class="console shell">
-              <div class="transport">
-                <button type="button" class="round" id="run" aria-label="Putar tur">
-                  <svg class="icon" aria-hidden="true"><use href="#play" /></svg>
-                </button>
-                <button
-                  type="button"
-                  class="round"
-                  id="sound"
-                  aria-label="Nyalakan musik"
-                  aria-pressed="false"
+              <button class="tasting" type="button">
+                <span
+                  ><svg class="icon" aria-hidden="true"><use href="#hand" /></svg
+                  ><span id="gesture">Patahkan rempeyek</span></span
                 >
-                  <svg class="icon" aria-hidden="true"><use href="#muted" /></svg>
-                </button>
+              </button>
+              <div class="console shell">
+                <div class="transport">
+                  <button type="button" class="round" id="run" aria-label="Putar tur">
+                    <svg class="icon" aria-hidden="true"><use href="#play" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="round"
+                    id="sound"
+                    aria-label="Nyalakan musik"
+                    aria-pressed="false"
+                  >
+                    <svg class="icon" aria-hidden="true"><use href="#muted" /></svg>
+                  </button>
+                </div>
+                <div class="track" role="group" aria-label="Pilih adegan"></div>
+                <a class="text-link bypass" href="#produk"
+                  >Ke menu<svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg
+                ></a>
               </div>
-              <div class="track" role="group" aria-label="Pilih adegan"></div>
-              <a class="text-link bypass" href="#produk"
-                >Ke menu<svg class="icon down" aria-hidden="true"><use href="#arrow" /></svg
-              ></a>
+              <span class="sr-only" role="status" id="tour-status"></span>
+              <audio id="music" preload="none" loop src="assets/tour/sore.mp3"></audio>
             </div>
-            <span class="sr-only" role="status" id="tour-status"></span>
-            <audio id="music" preload="none" loop src="assets/tour/sore.mp3"></audio>
           </div>
         </section>
 
@@ -370,15 +372,44 @@
             </a>
           </div>
           <div class="map-card">
-            <iframe
-              title="Peta lokasi Camilan Bu Salmah di Pelamunan"
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3275.8!2d106.1242841!3d-6.0763029!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e418bc0f3e21863%3A0x1bd637f3829eac19!2sCamilan%20Bu%20Salmah!5e0!3m2!1sid!2sid!5m2!1sid!2sid"
-              width="600"
-              height="345"
-              loading="lazy"
-              allowfullscreen
-              referrerpolicy="strict-origin-when-cross-origin"
-            ></iframe>
+            <div class="map-window">
+              <a
+                class="map-preview"
+                href="https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6"
+                target="_blank"
+                rel="noopener"
+                aria-label="Buka lokasi Camilan Bu Salmah di Google Maps"
+              >
+                <img
+                  class="streets"
+                  src="assets/scene/pelamunan.svg"
+                  width="1440"
+                  height="870"
+                  loading="lazy"
+                  alt=""
+                />
+                <span class="map-pin"><img src="assets/icons/mark.svg" width="36" height="36" alt="" /></span>
+                <svg class="icon diagonal" aria-hidden="true"><use href="#arrow" /></svg>
+              </a>
+              <a
+                class="map-credit"
+                href="https://www.openstreetmap.org/copyright"
+                target="_blank"
+                rel="noopener"
+                >© OpenStreetMap contributors</a
+              >
+            </div>
+            <template id="google-map">
+              <iframe
+                title="Peta lokasi Camilan Bu Salmah di Pelamunan"
+                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3275.8!2d106.1242841!3d-6.0763029!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e418bc0f3e21863%3A0x1bd637f3829eac19!2sCamilan%20Bu%20Salmah!5e0!3m2!1sid!2sid!5m2!1sid!2sid"
+                width="600"
+                height="345"
+                loading="lazy"
+                allowfullscreen
+                referrerpolicy="strict-origin-when-cross-origin"
+              ></iframe>
+            </template>
             <a
               class="directions"
               href="https://maps.app.goo.gl/jPxMKCNa1mhjT5ff6"

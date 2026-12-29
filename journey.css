@@ -98,7 +98,6 @@ nav {
 /* A native scroll path runs through all five chapters. */
 .journey {
   --reveal: 0;
-  --adjust: 0px;
   --sky: 0;
   --size-film: max(100svh, 480px);
   height: calc(var(--size-film) + 300svh);
@@ -108,18 +107,27 @@ nav {
   color: #fff0d7;
   pointer-events: none;
 }
+/* Let the compositor hold the lens through both handoffs. A JS translation
+   opposing the browser's own scroll can lag a frame on touch devices. */
+.film-track {
+  position: absolute;
+  inset: calc(-1 * var(--size-film)) 0;
+  pointer-events: none;
+}
 .film {
   position: sticky;
   top: 0;
   height: var(--size-film);
   width: 100%;
-  transform: translate3d(0, var(--adjust), 0);
   isolation: isolate;
   overflow: clip;
   visibility: hidden;
 }
 .journey.visible .film {
   visibility: visible;
+}
+.journey.visible .scene {
+  will-change: transform, opacity;
 }
 .journey.ready .film {
   pointer-events: auto;
@@ -663,6 +671,9 @@ nav {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .film-track {
+    inset: 0;
+  }
   .journey {
     height: var(--size-film);
   }

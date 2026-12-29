@@ -92,8 +92,11 @@ window.createTray = function createTray(button, scene, initial) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  const segments = 320;
-  const rings = 42;
+  const economy =
+    navigator.connection?.saveData || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
+  const compact = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+  const segments = economy ? 144 : compact ? 192 : 256;
+  const rings = economy ? 26 : compact ? 32 : 38;
   // Radius, height, texture radius, and relative light across the lip.
   const rim = [
     [0.96, -0.04, 0.96, 0.98],
@@ -219,7 +222,6 @@ window.createTray = function createTray(button, scene, initial) {
     elapsed = 0,
     force = true;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const economy = navigator.connection?.saveData || navigator.hardwareConcurrency <= 4;
   function queue() {
     if (!raf && active && visible && !document.hidden && !motion.matches) raf = requestAnimationFrame(paint);
   }
@@ -228,7 +230,7 @@ window.createTray = function createTray(button, scene, initial) {
     if (!active || !visible || document.hidden || motion.matches) return;
     const delay = now - previous;
     const moving = Math.abs(x - goalX) + Math.abs(y - goalY) > 0.006;
-    if (!force && elapsed > 1.6 && !moving && delay < (economy ? 60 : 37)) {
+    if (!force && elapsed > 1.6 && !moving && delay < (economy || compact ? 30 : 14)) {
       queue();
       return;
     }

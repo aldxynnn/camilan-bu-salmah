@@ -5,3 +5,4 @@
 *.mp3 binary
 # Keep generated shader strings intact. Review changes in tour/world.js.
 assets/tour/world.js linguist-generated=true -diff
+assets/tour/mesh-worker.js linguist-generated=true -diff

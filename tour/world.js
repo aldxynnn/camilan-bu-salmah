@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { buildMesh } from './mesh.js';
 
 const { sin, cos, PI, abs, min, max, sqrt } = Math;
 const limit = (x) => min(1, max(0, x));
@@ -7,142 +8,69 @@ const colors = [0xffbb66, 0xffefa3, 0x582516, 0xffdc82, 0xffda9b];
 const compact = matchMedia('(max-width: 900px), (pointer: coarse)').matches;
 const economy = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4;
 
-// Distance to a silhouette (including the hole in the ring doughnut). Two
-// chamfer passes give each grid vertex an approximate distance in local units.
-function distances(mask, n) {
-  const values = new Float32Array(mask.length);
-  for (let k = 0; k < mask.length; k++) {
-    const col = k % n;
-    values[k] =
-      !mask[k] || !col || col === n - 1 || k < n || k >= n * (n - 1)
-        ? 0
-        : min(values[k - 1] + 1, values[k - n] + 1, values[k - n - 1] + 1.414, values[k - n + 1] + 1.414);
+const geometryCache = new WeakMap();
+let worker,
+  idleTimer,
+  nextJob = 0,
+  unavailable = typeof Worker === 'undefined';
+const jobs = new Map();
+function buildInBackground(input) {
+  if (unavailable) return Promise.resolve(buildMesh(input));
+  clearTimeout(idleTimer);
+  if (!worker) {
+    try {
+      worker = new Worker('assets/tour/mesh-worker.js');
+      worker.onmessage = ({ data: { id, mesh } }) => {
+        jobs.get(id).resolve(mesh);
+        jobs.delete(id);
+        if (!jobs.size)
+          idleTimer = setTimeout(() => {
+            worker?.terminate();
+            worker = null;
+          }, 12000);
+      };
+      worker.onerror = (event) => {
+        event.preventDefault();
+        unavailable = true;
+        worker?.terminate();
+        worker = null;
+        for (const job of jobs.values()) job.resolve(buildMesh(job.input));
+        jobs.clear();
+      };
+    } catch {
+      unavailable = true;
+      return Promise.resolve(buildMesh(input));
+    }
   }
-  for (let k = values.length - n - 2; k >= n; k--) {
-    if (values[k])
-      values[k] = min(
-        values[k],
-        values[k + 1] + 1,
-        values[k + n] + 1,
-        values[k + n + 1] + 1.414,
-        values[k + n - 1] + 1.414
-      );
-  }
-  return values;
+  const id = ++nextJob;
+  return new Promise((resolve) => {
+    jobs.set(id, { resolve, input });
+    worker.postMessage({ ...input, id });
+  });
 }
 
-// Build both surfaces of a closed mesh. Displace the front using the shape
-// of the food, then add a small amount of local relief from its texture.
-// The two pieces of rempeyek share a jagged seam but move independently.
-function foodGeometry(map, kind, half = 0) {
-  const n = kind === 3 ? (compact || economy ? 42 : 58) : economy ? 80 : compact ? 100 : 132;
+async function prepareGeometry(map, kind) {
+  const n = kind === 3 ? (compact || economy ? 38 : 50) : economy ? 72 : compact ? 92 : 122;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = n;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(map.image, 0, 0, n, n);
   const rgba = ctx.getImageData(0, 0, n, n).data;
-  const mask = new Uint8Array(n * n);
-  for (let i = 0; i < n * n; i++) {
-    const x = i % n,
-      y = Math.floor(i / n);
-    const split =
-      x - n / 2 + 2.3 * sin(y * 0.39) + 1.2 * sin(y * 1.15) + 0.8 * sin(y * 2.18) + 2.2 * sin(y * 0.126);
-    if (!x || !y || x === n - 1 || y === n - 1) continue;
-    if (rgba[i * 4 + 3] > 145 && (!half || (half < 0 ? split < 0 : split >= 0))) mask[i] = 1;
-  }
-  const dist = distances(mask, n);
-  const positions = [],
-    uv = [],
-    indices = [],
-    sides = [];
-  const halfDepth = [0.042, 0.135, 0.32, 0.37, 0.35][kind];
-  const vertex = (x, y) => y * (n + 1) + x;
-  const count = (n + 1) * (n + 1);
-  for (let y = 0; y <= n; y++)
-    for (let x = 0; x <= n; x++) {
-      const u = x / n,
-        v = y / n;
-      let a = 0,
-        b = 0,
-        depth = 0,
-        light = 0;
-      for (const dx of [-1, 0])
-        for (const dy of [-1, 0]) {
-          const k = (y + dy) * n + x + dx;
-          if (!mask[k]) continue;
-          a += x + dx + 0.5;
-          b += y + dy + 0.5;
-          depth += dist[k];
-          light += (rgba[k * 4 + 1] + rgba[k * 4] * 0.5) / 382.5;
-        }
-      const m =
-        (mask[y * n + x] || 0) +
-        (mask[y * n + x - 1] || 0) +
-        (mask[y * n + x - n] || 0) +
-        (mask[y * n + x - n - 1] || 0);
-      const k = max(1, m);
-      const d = (max(0, depth / k - 0.82) * 2) / n;
-      const border = limit(d / [0.12, 0.24, 0.35, 0.5, 0.65][kind]);
-      const round = sqrt(border * (2 - border));
-      const local = (light / k - 0.48) * [0.083, 0.11, 0.063, 0.17, 0.08][kind];
-      const z = round * (halfDepth + local);
-      positions.push((u - 0.5) * 2, (0.5 - v) * 2, m === 4 ? max(0.003, z) : 0.001);
-      uv.push(a / k / n, 1 - b / k / n);
-    }
-  const outline = new Map();
-  function edge(a, b) {
-    sides.push(a, b, b + count, a, b + count, a + count);
-    if (!outline.has(a)) outline.set(a, []);
-    if (!outline.has(b)) outline.set(b, []);
-    outline.get(a).push(b);
-    outline.get(b).push(a);
-  }
-  for (let y = 1; y < n - 1; y++)
-    for (let x = 1; x < n - 1; x++) {
-      const i = y * n + x;
-      if (!mask[i]) continue;
-      const a = vertex(x, y),
-        b = a + 1,
-        c = a + n + 1,
-        d = c + 1;
-      indices.push(a, c, b, b, c, d, a + count, b + count, c + count, b + count, d + count, c + count);
-      if (!mask[i - 1]) edge(a, c);
-      if (!mask[i + 1]) edge(d, b);
-      if (!mask[i - n]) edge(b, a);
-      if (!mask[i + n]) edge(c, d);
-    }
-  // Round the contour along its connected edges before mirroring the surface.
-  // Keep the UVs inside the food, away from transparent texels.
-  for (let pass = 0; pass < 4; pass++) {
-    const last = Float32Array.from(positions);
-    for (const [v, neighbors] of outline) {
-      if (neighbors.length !== 2) continue;
-      const [a, b] = neighbors;
-      for (let c = 0; c < 2; c++)
-        positions[3 * v + c] = 0.4 * last[3 * v + c] + 0.3 * (last[3 * a + c] + last[3 * b + c]);
-    }
-    const step = 3 * (n + 1);
-    for (let j = step + 5; j < last.length - step - 3; j += 3) {
-      if (last[j] > 0.002)
-        positions[j] = last[j] * 0.6 + 0.1 * (last[j - step] + last[j + step] + last[j - 3] + last[j + 3]);
-    }
-  }
-  for (let i = 0; i < count; i++) {
-    positions.push(
-      positions[3 * i],
-      positions[3 * i + 1],
-      -positions[3 * i + 2] * (kind === 0 ? 0.56 : 0.92)
-    );
-    uv.push(uv[2 * i], uv[2 * i + 1]);
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setIndex(indices.concat(sides));
-  geometry.addGroup(0, indices.length, 0);
-  geometry.addGroup(indices.length, sides.length, 1);
-  geometry.computeVertexNormals();
-  return geometry;
+  const parts = new Map();
+  geometryCache.set(map, parts);
+  await Promise.all(
+    (kind === 0 ? [0, -1, 1] : [0]).map(async (half) => {
+      const { positions, uv, triangles, edgeStart } = await buildInBackground({ rgba, n, kind, half });
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geometry.setIndex(new THREE.BufferAttribute(triangles, 1));
+      geometry.addGroup(0, edgeStart, 0);
+      geometry.addGroup(edgeStart, triangles.length - edgeStart, 1);
+      geometry.computeVertexNormals();
+      parts.set(half, geometry);
+    })
+  );
 }
 
 function randomSeries(seed) {
@@ -162,7 +90,7 @@ function solid(map, kind, half = 0) {
     roughness: 0.84,
     side: THREE.DoubleSide,
   });
-  return new THREE.Mesh(foodGeometry(map, kind, half), [surface, edge]);
+  return new THREE.Mesh(geometryCache.get(map).get(half), [surface, edge]);
 }
 
 function arrange(source, parent, x, y, z, size, rx, ry, rz) {
@@ -176,7 +104,7 @@ function arrange(source, parent, x, y, z, size, rx, ry, rz) {
 
 // One instanced draw for all crumbs, grains or sprinkles in each scene.
 function ingredients(group, kind) {
-  const count = [116, 86, 175, 42, 78][kind];
+  const count = Math.round([116, 86, 175, 42, 78][kind] * (economy ? 0.56 : compact ? 0.77 : 1));
   const dimensions = [
     [0.025, 0.019, 0.02],
     [0.046, 0.016, 0.017],
@@ -433,6 +361,7 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
           const texture = await loader.loadAsync('assets/tour/' + name + '.webp');
           texture.colorSpace = THREE.SRGBColorSpace;
           texture.anisotropy = min(compact ? 2 : 4, renderer.capabilities.getMaxAnisotropy());
+          await prepareGeometry(texture, index);
           maps[name] = texture;
         })
       );
@@ -468,6 +397,8 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
     mobile = false,
     elapsed = 0,
     previous = 0;
+  let settling = false,
+    speed = 0;
   let target = first,
     progress = first,
     interactingUntil = 0,
@@ -484,8 +415,8 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
     const small = h <= 600 && !mobile;
     const px = min(
       devicePixelRatio,
-      economy ? 1.2 : mobile ? 1.6 : 1.5,
-      sqrt((economy ? 620000 : mobile ? 850000 : 1500000) / (w * h))
+      economy ? 1.15 : mobile ? 1.55 : 1.4,
+      sqrt((economy ? 500000 : mobile ? 715000 : 1250000) / (w * h))
     );
     renderer.setPixelRatio(px);
     renderer.setSize(w, h, false);
@@ -509,7 +440,7 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
     }
     const atRest =
       abs(target - progress) < 0.002 && abs(aimX - x) + abs(aimY - y) < 0.015 && elapsed >= interactingUntil;
-    if (previous && atRest && now - previous < (economy ? 45 : 31)) {
+    if (previous && atRest && now - previous < (economy || compact ? 30 : 14)) {
       frame = requestAnimationFrame(draw);
       return;
     }
@@ -519,11 +450,21 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
     const k = 1 - Math.exp(-dt * 13);
     x += (aimX - x) * k;
     y += (aimY - y) * k;
-    progress += (target - progress) * (1 - Math.exp(-dt * 24));
-    if (abs(progress - target) < 0.0005) progress = target;
+    // Critically damped camera. Preserve velocity through quick direction
+    // changes, and use seconds rather than a fixed step per display frame.
+    const rate = settling ? 13 : 27;
+    const delta = progress - target;
+    const decay = Math.exp(-rate * dt);
+    const impulse = (speed + rate * delta) * dt;
+    progress = min(stops.length - 1, max(0, target + (delta + impulse) * decay));
+    speed = (speed - rate * impulse) * decay;
+    if (abs(progress - target) < 0.0005 && abs(speed) < 0.02) {
+      progress = target;
+      speed = 0;
+    }
     const i = Math.floor(progress),
       t = progress - i;
-    const fraction = ease((t - 0.18) / 0.64);
+    const fraction = ease((t - 0.09) / 0.82);
     const path = i + fraction;
     const drift = sin(fraction * PI);
     camera.position.set(0.12 * x + 0.18 * drift, 0.1 * y + 0.07 * drift, 8 - 9 * path);
@@ -562,7 +503,8 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
   resize();
   prepare(first);
   return {
-    move(value) {
+    move(value, settle = false) {
+      settling = settle;
       target = value;
       if (active) {
         anticipate(value);
@@ -570,6 +512,8 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
       }
     },
     cut(value) {
+      settling = false;
+      speed = 0;
       progress = target = value;
     },
     look(dx, dy) {
@@ -586,6 +530,7 @@ window.makeKitchen = async function makeKitchen(canvas, onLost, first = 0) {
         queued = undefined;
         anticipate(target);
         progress = target;
+        speed = 0;
         previous = 0;
         frame = requestAnimationFrame(draw);
       } else if (!active) {

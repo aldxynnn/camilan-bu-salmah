@@ -1014,13 +1014,85 @@ footer {
   color: var(--ink);
   box-shadow: 0 16px 48px #180a043b;
 }
-.map-card iframe {
-  display: block;
-  border: 0;
-  width: 100%;
+.map-window {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   height: clamp(305px, 24vw, 440px);
-  min-height: 0;
-  background: #e7e1cc;
+  background: #f0dfc4;
+}
+.map-window iframe,
+.map-preview,
+.streets {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 0;
+}
+.map-preview {
+  outline-offset: -5px;
+}
+.map-preview > .icon {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  background: var(--paper);
+  border-radius: 100%;
+  box-shadow: 0 2px 12px #6c301c24;
+}
+.map-credit {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  border-radius: 8px 0 0;
+  background: #fff9eced;
+  padding: 4px 9px;
+  font-size: 11px;
+}
+.map-preview::before,
+.map-preview::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #a443201e;
+  border: 1px solid #ab431b40;
+  width: 102px;
+  height: 102px;
+  z-index: 1;
+}
+.map-preview::after {
+  width: 50px;
+  height: 50px;
+  background: #a443202e;
+}
+.map-pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% calc(-50% - 39px);
+  rotate: -45deg;
+  width: 56px;
+  height: 56px;
+  border-radius: 50% 50% 50% 4px;
+  background: var(--clay);
+  border: 3px solid #fff7df;
+  box-shadow: -4px 6px 14px #612e155c;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.map-pin img {
+  rotate: 45deg;
+  filter: brightness(0) invert(96%) sepia(12%) saturate(565%);
 }
 .directions {
   display: flex;
@@ -1382,7 +1454,7 @@ textarea {
   .contact-grid {
     padding-bottom: 7.5svh;
   }
-  .map-card iframe {
+  .map-window {
     height: clamp(305px, min(24vw, 43svh), 350px);
   }
   .menu {
@@ -1639,7 +1711,7 @@ textarea {
   .contact-grid p:not(.kicker) {
     max-width: 33em;
   }
-  .map-card iframe {
+  .map-window {
     height: clamp(255px, 46vw, 360px);
   }
   footer .shell {
@@ -1891,8 +1963,8 @@ textarea {
   .map-card {
     border-radius: 17px;
   }
-  .map-card iframe {
-    height: clamp(308px, 80vw, 360px);
+  .map-window {
+    height: clamp(208px, 58vw, 312px);
   }
   .directions {
     padding: 18px 20px 8px;

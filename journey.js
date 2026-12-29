@@ -55,7 +55,7 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     beatStart,
     lastTime;
   let wantsSound = false;
-  let timer, settle;
+  let timer, settle, parked;
   let pressedItem;
   const buttons = items.map((item, i) => {
     const button = document.createElement('button');
@@ -120,11 +120,16 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
       '--zoom',
       reduceMotion.matches ? 1 : 1.02 + 0.07 * Math.sin(part * Math.PI) ** 2
     );
-    renderer?.move(part);
-    // Let the camera settle on a dish without moving the user's scroll position.
+    // A small scroll after settling must not send the camera back through
+    // the same transition. Release the hold on the next chapter boundary.
     clearTimeout(settle);
-    if (!playing && part !== chapter && !reduceMotion.matches) {
-      settle = setTimeout(() => renderer?.move(chapter), 180);
+    if (parked !== chapter || playing || Math.abs(part - chapter) < 0.08) parked = undefined;
+    renderer?.move(parked ?? part, parked !== undefined);
+    if (!playing && parked === undefined && Math.abs(part - chapter) > 0.09 && !reduceMotion.matches) {
+      settle = setTimeout(() => {
+        parked = chapter;
+        renderer?.move(chapter, true);
+      }, 310);
     }
   }
 
@@ -146,7 +151,7 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
           Math.round(part)
         );
         if (renderer) {
-          renderer.move(playing ? part : index);
+          renderer.move(parked ?? part);
           renderer.setActive(visible && !reduceMotion.matches);
         }
       } catch {
@@ -171,17 +176,22 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
       const eased = 0.5 - 0.5 * Math.cos(Math.PI * t);
       window.scrollTo({ top: start + (destination - start) * eased, behavior: 'instant' });
       if (t < 1) glide = requestAnimationFrame(advance);
-      else done?.();
+      else {
+        glide = 0;
+        done?.();
+      }
     }
     glide = requestAnimationFrame(advance);
   }
 
   function stop() {
     cancelAnimationFrame(glide);
+    glide = 0;
     cancelAnimationFrame(ticking);
     if (!playing) return;
     playing = false;
-    renderer?.move(index);
+    parked = index;
+    renderer?.move(index, true);
     updateProgress(index === last ? last + 1 : part + 0.5);
     run.setAttribute('aria-label', 'Putar tur');
     run.innerHTML = icon('play');
@@ -206,6 +216,8 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
   function play() {
     if (reduceMotion.matches) return;
     stop();
+    clearTimeout(settle);
+    parked = undefined;
     playing = true;
     run.setAttribute('aria-label', 'Jeda tur');
     run.innerHTML = icon('pause');
@@ -381,7 +393,7 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
   measure();
   window.addEventListener('resize', measure);
   function sync(top, bottom, anchor) {
-    const h = film.offsetHeight;
+    const h = anchor.height ?? film.offsetHeight;
     const { approach, focus, end } = anchor;
     const reduced = reduceMotion.matches;
     const onscreen = reduced ? top < h && bottom > 0 : approach > 0.085;
@@ -403,10 +415,11 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     }
     if (!visible) return false;
     const value = reduced ? part : clamp(-top / Math.max(1, bottom - top - h)) * last;
-    if (entered) renderer?.cut(value);
-    const offset = reduced ? 0 : Math.min(0, -top) + Math.max(0, h - bottom);
+    if (entered) {
+      parked = undefined;
+      renderer?.cut(value);
+    }
     const reveal = reduced ? 1 : ease((approach - 0.65) / 0.24);
-    section.style.setProperty('--adjust', offset + 'px');
     section.style.setProperty('--reveal', reveal);
     scene.style.opacity = reduced ? 1 : ease((approach - 0.09) / 0.23);
     scene.style.setProperty(
@@ -415,7 +428,7 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     );
     scene.style.setProperty('--turn', 45 * focus - 15 + 'deg');
     if (!reduced && focus < 1) {
-      const w = film.clientWidth;
+      const w = anchor.frameWidth ?? film.clientWidth;
       const x = w * (portrait ? 0.5 : 0.7),
         y = h * (portrait ? 0.278 : h <= 600 ? 0.435 : 0.465);
       const r = 1 - focus,
@@ -466,5 +479,5 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     section.focus({ preventScroll: true });
     travelTo(locationOf(0), 1450);
   });
-  return { sync, updateSelection };
+  return { sync, updateSelection, travelling: () => playing || Boolean(glide) };
 }

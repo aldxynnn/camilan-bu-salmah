@@ -29,9 +29,9 @@ Tombol di beranda memulai tur. Gulir untuk mengambil alih, ketuk nama camilan un
 ### Cara kerja di perangkat berbeda
 
 - **Beranda** menggunakan WebGL untuk membentuk relief tampah. Posisi gulir mengatur perpindahan tampah, kamera, dan cahaya hingga menu. Gambar meja dan tampah pertama berukuran sekitar 127 KB jika digabung pada layar hingga 900 piksel. Angka ini hanya mencakup dua berkas WebP tersebut.
-- **Tur** menggunakan Three.js. Kode 3D dimuat ketika pengunjung mendekati tur atau berinteraksi dengan tautannya. Tekstur disiapkan per adegan. Render berhenti ketika keluar dari tur atau tab disembunyikan.
+- **Tur** menggunakan Three.js. Kode 3D dimuat ketika pengunjung mendekati tur atau berinteraksi dengan tautannya. Tekstur disiapkan per adegan dan Web Worker menghitung bentuk camilan di luar utas utama. Gerak kamera mengikuti kecepatan gulir dan melambat saat berhenti. Render berhenti ketika keluar dari tur atau tab disembunyikan.
 - **Akses alternatif** tersedia melalui gambar statis jika WebGL 2 tidak tersedia, browser memberi sinyal hemat data, atau pengunjung memilih pengurangan gerak. Menu, formulir, dan tautan kontak tetap dapat digunakan.
-- **Kontak** menampilkan peta yang dimuat mendekati area lokasi. Tautan Google Maps tetap dapat dibuka secara terpisah.
+- **Kontak** menampilkan [pratinjau peta di ponsel](docs/screenshots/hp-lokasi.jpg) yang bisa diketuk untuk membuka lokasi di Google Maps. Pada layar lebar dengan tetikus, peta interaktif dimuat saat mendekati bagian lokasi.
 
 ## Menjalankan secara lokal
 
@@ -60,7 +60,7 @@ python -m http.server 4174 --bind 127.0.0.1 --directory dist
 
 ### Mengubah adegan 3D
 
-Sunting [sumber tur](tour/world.js), lalu buat ulang bundel lokal. Simpan perubahan sumber dan `assets/tour/world.js` bersama agar pratinjau statis tetap dapat dijalankan dari klon baru.
+Sunting [sumber tur](tour/world.js) atau [pembentuk geometri](tour/mesh.js), lalu buat ulang bundel lokal. Simpan perubahan sumber bersama `assets/tour/world.js` dan `assets/tour/mesh-worker.js` agar pratinjau statis tetap dapat dijalankan dari klon baru.
 
 ```sh
 npm ci --prefix tour
@@ -82,6 +82,8 @@ npm audit --prefix tour
 Jika kontak berubah, cocokkan semua tautan `wa.me` dengan nomor yang ditampilkan. Formulir mengambil tujuan dari tautan WhatsApp di navigasi. Perbarui pula pengujian kontak dan titik peta jika ada perubahan. `CNAME` berasal dari konfigurasi situs awal. Saat berganti domain, periksa juga alamat absolut `og:image`.
 
 ## Visual dan lisensi
+
+Pratinjau peta Pelamunan digambar dari data jalan, bangunan, dan aliran air [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) dengan lisensi ODbL. Penanda di tengah mengikuti koordinat tempat usaha di Google Maps. Untuk petunjuk perjalanan terbaru, buka tautan Google Maps di kartu lokasi.
 
 Gambar detail diolah dari aset menu pada versi awal proyek. Tampah, latar meja dan dapur, adegan tangan, tekstur tur, serta musik dibuat dengan bantuan AI. Visual artistik ini tidak dimaksudkan sebagai dokumentasi foto kondisi dapur atau jaminan tampilan setiap pesanan.
 

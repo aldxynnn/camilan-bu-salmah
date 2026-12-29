@@ -12,6 +12,7 @@ const files = [
   'journey.js',
   'script.js',
   'assets/icons/mark.svg',
+  'assets/scene/pelamunan.svg',
   ...[
     'caveat-latin-500-normal',
     'dm-sans-latin-wght-normal',
@@ -28,6 +29,7 @@ const files = [
   ...[...dishes, 'dapur', 'jagung', 'popcorn-2', 'popcorn-3'].map((name) => 'assets/tour/' + name + '.webp'),
   'assets/tour/sore.mp3',
   'assets/tour/world.js',
+  'assets/tour/mesh-worker.js',
   'assets/tour/THREE-LICENSE.txt',
 ];
 
