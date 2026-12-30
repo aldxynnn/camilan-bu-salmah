@@ -386,12 +386,8 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     const v = clamp(value);
     return v * v * (3 - 2 * v);
   };
-  let portrait = false;
-  const measure = () => {
-    portrait = getComputedStyle(get('.film-copy')).textAlign === 'center';
-  };
-  measure();
-  window.addEventListener('resize', measure);
+  // Same breakpoint as .film-copy, without forcing layout on startup.
+  const stacked = matchMedia('(max-width: 780px), (max-aspect-ratio: 1/1)');
   function sync(top, bottom, anchor) {
     const h = anchor.height ?? film.offsetHeight;
     const { approach, focus, end } = anchor;
@@ -428,6 +424,7 @@ function createJourney({ items, choices, icon, reduceMotion, updateBag, openOrde
     );
     scene.style.setProperty('--turn', 45 * focus - 15 + 'deg');
     if (!reduced && focus < 1) {
+      const portrait = stacked.matches;
       const w = anchor.frameWidth ?? film.clientWidth;
       const x = w * (portrait ? 0.5 : 0.7),
         y = h * (portrait ? 0.278 : h <= 600 ? 0.435 : 0.465);

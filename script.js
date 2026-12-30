@@ -5,7 +5,6 @@ const all = (selector) => [...document.querySelectorAll(selector)];
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const mobile = matchMedia('(max-width: 900px)');
-const showcase = $('.showcase');
 const serving = $('.serving');
 const tray = $('#tray');
 const photo = $('#food');
@@ -125,7 +124,6 @@ let frame = 0,
   model;
 let currentLink = -1;
 let visualScroll, lastFrame, lastHeight;
-showcase.classList.add('linked');
 function syncPosition(time = performance.now()) {
   frame = 0;
   const viewport = innerHeight;
@@ -222,6 +220,8 @@ function syncPosition(time = performance.now()) {
     surface.style.setProperty('--push', noMotion ? 1 : 1 + 0.24 * focus);
     set('labels', end ? 0 : titleAlpha);
     set('garnish', end && narrow ? 0 : 1 - smooth(approach * 1.6));
+    set('angle', (noMotion ? 23 : 23 + 27 * focus) + 'deg');
+    set('peyek', end ? 0 : 1 - smooth(entry * 3.6));
     serving.style.opacity = trayAlpha;
     kitchen.style.opacity = noMotion ? Number(tourActive) : smooth((approach - 0.13) / 0.61);
     intro.style.opacity = noMotion ? 1 : titleAlpha;
@@ -295,7 +295,6 @@ async function select(index, direction = 0, silent = false) {
 function step(direction) {
   select(selected + direction, direction);
 }
-serving.dataset.dish = items[0].id;
 items[0].row.classList.add('active');
 $('#prev').onclick = () => step(-1);
 $('#next').onclick = () => step(1);
@@ -506,12 +505,20 @@ $('#request').onsubmit = (event) => {
 const journey = createJourney({ items, choices, icon, reduceMotion, updateBag, openOrder, clamp });
 $('#year').textContent = new Date().getFullYear();
 updateBag();
-syncPosition();
+schedule();
 
-function initTray() {
-  if (reduceMotion.matches || location.protocol === 'file:' || !window.createTray) return;
-  model = window.createTray(tray, serving, photo);
-  schedule();
+// CSS handles the entrance and native scroll. Allocate a WebGL context
+// only when someone actually interacts with the carousel.
+if (location.protocol !== 'file:' && window.createTray && !navigator.connection?.saveData) {
+  const intent = new AbortController();
+  const activate = (event) => {
+    if (reduceMotion.matches || !photo.complete || !photo.naturalWidth) return;
+    if (event.type === 'pointermove' && !event.movementX && !event.movementY) return;
+    intent.abort();
+    model = window.createTray(tray, serving, photo);
+    schedule();
+  };
+  for (const name of ['pointermove', 'pointerdown', 'focusin']) {
+    serving.addEventListener(name, activate, { passive: true, signal: intent.signal });
+  }
 }
-if (photo.complete && photo.naturalWidth) initTray();
-else photo.addEventListener('load', initTray, { once: true });

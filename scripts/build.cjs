@@ -9,6 +9,7 @@ const files = [
   'style.css',
   'journey.css',
   'tray.js',
+  'tray-worker.js',
   'journey.js',
   'script.js',
   'assets/icons/mark.svg',

@@ -28,7 +28,8 @@ Tombol di beranda memulai tur. Gulir untuk mengambil alih, ketuk nama camilan un
 
 ### Cara kerja di perangkat berbeda
 
-- **Beranda** menggunakan WebGL untuk membentuk relief tampah. Posisi gulir mengatur perpindahan tampah, kamera, dan cahaya hingga menu. Gambar meja dan tampah pertama berukuran sekitar 127 KB jika digabung pada layar hingga 900 piksel. Angka ini hanya mencakup dua berkas WebP tersebut.
+- **Beranda** menampilkan tampah, rempeyek, dan bayangan dalam lapisan 3D CSS sejak awal. Saat pengunjung berinteraksi dengan karusel, Web Worker menjalankan WebGL di OffscreenCanvas pada perangkat yang mendukungnya. Setelah gerakan selesai, tampah berhenti digambar ulang. Gerak pelan saat diam ditangani CSS.
+- **Ukuran aset** untuk dua gambar utama, meja dan tampah pertama, sekitar 107 KB pada layar hingga 900 piksel dan 213 KB pada layar lebih lebar. Empat font lokal berjumlah 67 KB. Angka ini mengukur berkas tersebut saja.
 - **Tur** menggunakan Three.js. Kode 3D dimuat ketika pengunjung mendekati tur atau berinteraksi dengan tautannya. Tekstur disiapkan per adegan dan Web Worker menghitung bentuk camilan di luar utas utama. Gerak kamera mengikuti kecepatan gulir dan melambat saat berhenti. Render berhenti ketika keluar dari tur atau tab disembunyikan.
 - **Akses alternatif** tersedia melalui gambar statis jika WebGL 2 tidak tersedia, browser memberi sinyal hemat data, atau pengunjung memilih pengurangan gerak. Menu, formulir, dan tautan kontak tetap dapat digunakan.
 - **Kontak** menampilkan [pratinjau peta di ponsel](docs/screenshots/hp-lokasi.jpg) yang bisa diketuk untuk membuka lokasi di Google Maps. Pada layar lebar dengan tetikus, peta interaktif dimuat saat mendekati bagian lokasi.
@@ -54,7 +55,7 @@ node scripts/build.cjs
 python -m http.server 4174 --bind 127.0.0.1 --directory dist
 ```
 
-- [Pemeriksaan situs](tests/site.cjs) meliputi referensi aset, navigasi internal, lima menu, tujuan kontak, dan isi draf WhatsApp. Pengujian menyimulasikan pembukaan WhatsApp tanpa mengirim pesan.
+- [Pemeriksaan situs](tests/site.cjs) meliputi batas ukuran aset, jeda render tampah, navigasi internal, lima menu, tujuan kontak, dan isi draf WhatsApp. Pengujian menyimulasikan pembukaan WhatsApp tanpa mengirim pesan.
 - [Pemeriksaan tur](tests/journey.cjs) menyimulasikan perpindahan adegan, jeda, pemilihan produk, akhir tur, dan mode hemat data serta pengurangan gerak. Periksa juga hasil visual melalui [pratinjau build](http://127.0.0.1:4174/).
 - [Konfigurasi Vercel](vercel.json) menjalankan pengujian sebelum menyalin berkas publik ke `dist/`. Hanya berkas yang tercantum di [skrip build](scripts/build.cjs) yang disajikan. Tambahkan aset baru ke daftar tersebut.
 
@@ -73,7 +74,7 @@ npm audit --prefix tour
 | Bagian | Berkas |
 | --- | --- |
 | Informasi usaha, menu, tautan WhatsApp, dan lokasi | [index.html](index.html) |
-| Tata letak dan gerak tampah | [style.css](style.css) · [tray.js](tray.js) |
+| Tata letak dan gerak tampah | [style.css](style.css) · [tray.js](tray.js) · [tray-worker.js](tray-worker.js) |
 | Karusel, pilihan produk, dan draf pesan | [script.js](script.js) |
 | Teks, kontrol, dan transisi tur | [journey.js](journey.js) · [journey.css](journey.css) |
 | Kamera, pencahayaan, bentuk camilan, dan partikel | [tour/world.js](tour/world.js) |

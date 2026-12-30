@@ -18,10 +18,13 @@
     />
     <meta property="og:image" content="https://camilan-bu-salmah.vercel.app/assets/scene/sajian.webp" />
     <link rel="icon" type="image/svg+xml" href="assets/icons/mark.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="journey.css" />
+    <link rel="preload" href="assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" as="image" href="assets/scene/meja.webp" media="(min-width: 901px)" />
     <link rel="preload" as="image" href="assets/scene/meja-sm.webp" media="(max-width: 900px)" />
-    <link rel="preload" as="image" href="assets/menu/rempeyek.webp" media="(min-width: 901px)" />
-    <link rel="preload" as="image" href="assets/menu/rempeyek-sm.webp" media="(max-width: 900px)" />
+    <link rel="preload" as="image" fetchpriority="high" href="assets/menu/rempeyek.webp" media="(min-width: 901px)" />
+    <link rel="preload" as="image" fetchpriority="high" href="assets/menu/rempeyek-sm.webp" media="(max-width: 900px)" />
     <link
       rel="preload"
       href="assets/fonts/newsreader-latin-standard-normal.woff2"
@@ -36,8 +39,6 @@
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="journey.css" />
     <script defer src="tray.js"></script>
     <script defer src="journey.js"></script>
     <script defer src="script.js"></script>
@@ -115,7 +116,7 @@
     </header>
 
     <main>
-      <div class="showcase">
+      <div class="showcase linked">
         <div class="stage">
           <div class="surface"></div>
           <div class="evening"></div>
@@ -123,7 +124,7 @@
             <div class="interior"></div>
             <div class="sunbeam"></div>
           </div>
-          <div class="serving" role="region" aria-roledescription="karusel" aria-label="Camilan pilihan">
+          <div class="serving" data-dish="rempeyek" role="region" aria-roledescription="karusel" aria-label="Camilan pilihan">
             <svg class="seal" viewBox="0 0 400 400" aria-hidden="true">
               <defs>
                 <path id="orbit-top" d="M32 200a168 168 0 0 1 336 0" />
@@ -149,8 +150,8 @@
                   <img
                     id="food"
                     src="assets/menu/rempeyek.webp"
-                    width="819"
-                    height="819"
+                    width="768"
+                    height="768"
                     alt="Rempeyek di atas tampah"
                     fetchpriority="high"
                     draggable="false"

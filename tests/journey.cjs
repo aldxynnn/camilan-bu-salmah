@@ -83,7 +83,7 @@ async function test(reduce, protocol, saveData = false) {
   const ctx = {
     navigator: { connection: { saveData } },
     innerHeight: 600,
-    getComputedStyle: () => ({ textAlign: 'center' }),
+    matchMedia: () => ({ matches: true }),
     document: {
       querySelectorAll: () => [],
       querySelector: get,

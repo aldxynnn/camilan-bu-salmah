@@ -38,9 +38,83 @@ assert.deepEqual(
 );
 assert.match(html, /<audio[^>]+preload="none"/);
 assert.ok(!html.includes('src="assets/tour/world.js"'));
-assert.ok(
-  fs.statSync('assets/menu/rempeyek-sm.webp').size + fs.statSync('assets/scene/meja-sm.webp').size < 150000
-);
+const totalSize = (files) => files.reduce((total, path) => total + fs.statSync(path).size, 0);
+const fonts = new Set(refs.filter((file) => file.endsWith('.woff2')));
+assert.ok(totalSize([...fonts]) <= 75000, 'Font budget exceeded');
+for (const [variant, budget] of [
+  ['-sm', 115000],
+  ['', 225000],
+]) {
+  const images = ['assets/menu/rempeyek', 'assets/scene/meja'].map((name) => name + variant + '.webp');
+  assert.ok(totalSize(images) <= budget, 'Hero image budget exceeded');
+}
+assert.ok(html.includes('data-dish="' + items[0].id + '"'));
+assert.ok(!html.includes('src="tray-worker.js"'));
+assert.ok(fs.existsSync('tray-worker.js'));
+// Drive the worker with a fake graphics context. Pixel output is checked
+// in a browser, while the frame scheduler can be tested deterministically.
+function testTrayWorker() {
+  let frame,
+    onLoss,
+    draws = 0,
+    now = 0;
+  const replies = [];
+  const self = { postMessage: (value) => replies.push(value) };
+  const gl = new Proxy(
+    {
+      getProgramParameter: () => true,
+      drawElements: () => draws++,
+    },
+    { get: (target, key) => target[key] ?? (() => {}) }
+  );
+  vm.runInNewContext(fs.readFileSync('tray-worker.js', 'utf8'), {
+    self,
+    requestAnimationFrame(callback) {
+      assert.equal(frame, undefined, 'Only one tray frame should be pending');
+      frame = callback;
+      return 1;
+    },
+  });
+  const send = (type, data = {}) => self.onmessage({ data: { type, ...data } });
+  const tick = () => {
+    const callback = frame;
+    frame = undefined;
+    callback((now += 16));
+  };
+  send('init', { canvas: { getContext: () => null } });
+  assert.equal(replies.pop(), 'fallback');
+  send('init', {
+    economy: true,
+    canvas: {
+      getContext: () => gl,
+      addEventListener(name, callback) {
+        if (name === 'webglcontextlost') onLoss = callback;
+      },
+    },
+  });
+  send('size', { size: 460 });
+  send('dish', { id: 'rempeyek', image: { close() {} } });
+  assert.equal(frame, undefined, 'The invisible tray should not render');
+  const pose = (show) => send('pose', { show, phase: 0, value: 0 });
+  pose(true);
+  tick();
+  assert.equal(replies.pop(), 'ready');
+  assert.equal(draws, 1);
+  assert.equal(frame, undefined, 'The resting tray should not loop');
+  send('look', { x: 0.6, y: -0.8 });
+  for (let n = 0; n < 90 && frame; n++) tick();
+  assert.ok(draws > 2);
+  assert.equal(frame, undefined, 'The tray should settle after pointer movement');
+  pose(false);
+  send('dish', { id: 'donat', image: { close() {} } });
+  assert.equal(frame, undefined);
+  pose(true);
+  tick();
+  assert.equal(replies.pop(), 'ready');
+  onLoss();
+  assert.equal(replies.pop(), 'fallback');
+}
+testTrayWorker();
 let href;
 const request = {};
 const ctx = {

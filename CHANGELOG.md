@@ -1,6 +1,13 @@
-# Camilan Bu Salmah · v2.0.0
+# Camilan Bu Salmah
 
-## Jelajah Rasa
+## v2.0.1 · Beranda lebih ringan
+
+- Tampah dan rempeyek masuk dengan animasi 3D CSS. WebGL aktif saat pengunjung mulai menggunakan karusel di perangkat yang mendukungnya.
+- Web Worker menangani bentuk, tekstur, dan gerak tampah. Render berhenti saat posisi sudah stabil atau tampah berada di luar layar.
+- Dua gambar utama berkurang dari 127 KB ke 107 KB di ponsel dan dari 388 KB ke 213 KB di desktop. Empat font lokal berkurang dari 190 KB ke 67 KB.
+- Posisi awal tampah ditetapkan langsung di HTML dan CSS. Pengujian otomatis memeriksa ukuran berkas, jeda render, dan kembalinya tampilan CSS jika konteks WebGL hilang.
+
+## v2.0.0 · Jelajah Rasa
 
 Pengembangan lanjutan website KKN untuk UMKM Camilan Bu Salmah di Pelamunan, Serang. Pengunjung bisa menjelajahi lima camilan dalam tur 3D, langsung membuka menu, atau mengajukan permintaan khusus untuk acara.
 
